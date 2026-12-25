@@ -1,7 +1,6 @@
 """Byte-preserving, local-only backup of Codex generated Markdown memories."""
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Iterator
 
@@ -58,7 +57,7 @@ def sync_codex(root: Path, codex_home: Path) -> dict:
     """
     path = checked_path(root, MANIFEST)
     state = read_json(path, {"schema": SCHEMA_VERSION, "stores": {}})
-    if state.get("schema") != SCHEMA_VERSION or not isinstance(state.get("stores"), dict):
+    if not isinstance(state, dict) or state.get("schema") != SCHEMA_VERSION or not isinstance(state.get("stores"), dict):
         raise SyncError("Unsupported raw manifest")
     report = {"copied": 0, "unchanged": 0, "missing": 0, "skipped": 0, "errors": [], "stores": {}}
     for name in STORES:

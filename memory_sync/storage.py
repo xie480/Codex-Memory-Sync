@@ -89,6 +89,9 @@ def ensure_safe_root(root: Path, codex_home: Path = CODEX_HOME) -> Path:
     source = codex_home.resolve()
     if resolved.is_relative_to(source) or source.is_relative_to(resolved):
         raise SyncError("Memory root and original Codex storage must be separate")
+    repo = Path(__file__).resolve().parents[1]
+    if resolved.is_relative_to(repo):
+        raise SyncError("Private memory data cannot be inside the source repository")
     root.mkdir(parents=True, exist_ok=True)
     return root
 

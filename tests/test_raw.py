@@ -76,6 +76,10 @@ class RawTests(unittest.TestCase):
         with self.assertRaises(SyncError):
             ensure_safe_root(self.home / "backup", self.home)
 
+    def test_repo_root_rejected(self):
+        with self.assertRaises(SyncError):
+            ensure_safe_root(Path(__file__).resolve().parents[1] / "private-data", self.home)
+
     def test_repair_corrupt_target(self):
         (self.source / "MEMORY.md").write_text("correct")
         self.sync()

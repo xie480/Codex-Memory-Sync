@@ -132,7 +132,7 @@ class MemoryStore:
         self.root = root
         self.path = checked_path(root, STATE_FILE)
         self.state = read_json(self.path, blank_state())
-        if self.state.get("schema") != SCHEMA_VERSION:
+        if not isinstance(self.state, dict) or self.state.get("schema") != SCHEMA_VERSION:
             raise SyncError("Unsupported memory schema")
 
     def _choice(self, entry: dict) -> dict:
@@ -245,7 +245,7 @@ class MemoryStore:
                 "batch_id": bid, "history_id": event,
                 "conflicts": sum(bool(e.get("conflict")) for e in new["records"].values())}
 
-    def correct(self, record: dict) -> dict:
+    def correct(self, record: dict, *, action: str = "correct") -> dict:
         """Apply an explicit user correction, which takes precedence over AI claims."""
         record = validate_record(record)
         rid = record["id"]
@@ -264,7 +264,7 @@ class MemoryStore:
         if record["project"] and record["project"] not in new["known_projects"]:
             new["known_projects"].append(record["project"])
         changes = {rid: {"before": before, "after": entry}} if self._semantic(before) != self._semantic(entry) else {}
-        event = self._commit(new, changes, "correct", rid)
+        event = self._commit(new, changes, action, rid)
         return {"status": "corrected", "history_id": event}
 
     def forget(self, rid: str) -> dict:
@@ -305,7 +305,7 @@ class MemoryStore:
         result = {"status": "preview", "record": rid, "current": current["selected"], "target": desired}
         if not confirm:
             return result
-        result = self.correct(desired)
+        result = self.correct(desired, action="restore")
         result["status"] = "restored"
         return result
 

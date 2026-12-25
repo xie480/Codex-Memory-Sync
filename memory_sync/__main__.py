@@ -102,7 +102,13 @@ def run(args: argparse.Namespace) -> tuple[dict | list | str, int]:
         if args.command == "sync":
             return sync(store, args)
         if args.command == "status":
-            return {**store.status(), "raw": read_json(checked_path(root, RAW_MANIFEST), {"stores": {}})["stores"]}, 0
+            raw = read_json(checked_path(root, RAW_MANIFEST), {"stores": {}})["stores"]
+            summary = {
+                name: {key: value for key, value in item.items() if key != "files"}
+                | {"backed_up_files": len(item.get("files", {}))}
+                for name, item in raw.items()
+            }
+            return {**store.status(), "raw": summary}, 0
         if args.command in ("search", "show", "export", "load"):
             records = store.search(args.query, args.project, args.category)
             content = records if args.format == "json" else store.markdown(records, args.project or "Memory context")

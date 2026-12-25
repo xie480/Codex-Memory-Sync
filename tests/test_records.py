@@ -4,6 +4,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from memory_sync.records import MemoryStore, validate_package
 from memory_sync.storage import ensure_safe_root, SyncError
@@ -108,6 +109,15 @@ class StoreTests(unittest.TestCase):
             validate_package(package(records=[record("api_key = ghp_" + "a" * 30)]))
         with self.assertRaises(SyncError):
             validate_package(package(time="2026-12-25T08:00:00"))
+
+    def test_view_failure_replays_without_duplicate_history(self):
+        with patch.object(MemoryStore, "render", side_effect=OSError("simulated")):
+            with self.assertRaises(OSError):
+                self.store.apply(package())
+        self.store = MemoryStore(self.root)
+        self.assertEqual(self.store.apply(package())["status"], "duplicate")
+        self.assertEqual(self.store.status()["history_count"], 1)
+        self.assertIn("Quality first", (self.root / "preferences.md").read_text(encoding="utf-8"))
 
     def test_history_integrity(self):
         self.store.apply(package())
