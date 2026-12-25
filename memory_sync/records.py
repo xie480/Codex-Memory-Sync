@@ -7,12 +7,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .details import detail_fingerprint, render_details, validate_details
 from .storage import (
     SCHEMA_VERSION, SyncError, checked_path, contains_secret, json_bytes,
     read_json, sha256, utc_now, write_atomic,
 )
 
 SOURCES = ("codex", "chatgpt", "dot")
+PACKAGE_SCHEMAS = (1, 2)
+RICH_PACKAGE_SCHEMA = 2
+CLOUD_SOURCES = ("chatgpt", "dot")
+HANDOFF_CATEGORIES = ("project", "task")
 CATEGORIES = ("profile", "preference", "project", "task")
 STATUSES = ("active", "completed", "superseded")
 CONFIDENCES = ("confirmed", "inferred")
@@ -74,16 +79,19 @@ def validate_record(raw: Any) -> dict:
     if not isinstance(evidence, list) or len(evidence) > MAX_EVIDENCE:
         raise SyncError("Invalid evidence list")
     evidence = sorted(set(text_field(x, "evidence", 1000) for x in evidence))
-    return {
+    result = {
         "id": rid, "category": category, "project": project,
         "status": status, "confidence": confidence,
         "text": text_field(raw.get("text"), "record text"), "evidence": evidence,
     }
+    if "details" in raw:
+        result["details"] = validate_details(raw["details"], text_field)
+    return result
 
 
 def validate_package(raw: Any) -> dict:
     """Validate a portable, explicitly sourced cloud or Codex delta."""
-    if not isinstance(raw, dict) or raw.get("schema") != SCHEMA_VERSION:
+    if not isinstance(raw, dict) or raw.get("schema") not in PACKAGE_SCHEMAS:
         raise SyncError("Unsupported package schema")
     source = raw.get("source")
     if source not in SOURCES:
@@ -94,10 +102,16 @@ def validate_package(raw: Any) -> dict:
     if not isinstance(records, list) or len(records) > MAX_RECORDS:
         raise SyncError("Invalid records list")
     parsed = [validate_record(record) for record in records]
+    if raw["schema"] == RICH_PACKAGE_SCHEMA and source in CLOUD_SOURCES:
+        for record in parsed:
+            if not record["evidence"]:
+                raise SyncError("Rich cloud records require source evidence")
+            if record["category"] in HANDOFF_CATEGORIES and "details" not in record:
+                raise SyncError("Rich cloud project/task records require handoff details")
     if len({record["id"] for record in parsed}) != len(parsed):
         raise SyncError("Duplicate record ID in package")
     coverage = text_field(raw.get("coverage"), "coverage", 1000)
-    return {"schema": SCHEMA_VERSION, "source": source, "batch_id": bid,
+    return {"schema": raw["schema"], "source": source, "batch_id": bid,
             "observed_at": observed, "coverage": coverage, "records": parsed}
 
 
@@ -108,10 +122,15 @@ def load_package(path: Path) -> dict:
     return validate_package(read_json(path, None))
 
 
-def fingerprint(record: dict) -> tuple:
-    """Ignore source metadata and whitespace-only restyling in history checks."""
+def fact_fingerprint(record: dict) -> tuple:
+    """Compare the underlying fact independently from supporting detail."""
     return (record["category"], record["project"], record["status"],
             " ".join(record["text"].split()), record["confidence"])
+
+
+def fingerprint(record: dict) -> tuple:
+    """Include handoff facts and artifacts so enrichment produces history."""
+    return (*fact_fingerprint(record), detail_fingerprint(record.get("details")))
 
 
 def blank_state() -> dict:
@@ -144,9 +163,9 @@ class MemoryStore:
         eligible = confirmed or list(variants.values())
         previous = entry.get("selected")
         if previous:
-            matching = [v for v in eligible if fingerprint(v) == fingerprint(previous)]
+            matching = [v for v in eligible if fact_fingerprint(v) == fact_fingerprint(previous)]
             if matching:
-                return max(matching, key=lambda v: (v["observed_at"], v["source"]))
+                return max(matching, key=lambda v: ("details" in v, v["observed_at"], v["source"]))
         return max(eligible, key=lambda v: (v["observed_at"], v["source"]))
 
     @staticmethod
@@ -157,7 +176,7 @@ class MemoryStore:
         variants = list(entry["variants"].values())
         confirmed = [v for v in variants if v["confidence"] == "confirmed"]
         eligible = confirmed or variants
-        return len({fingerprint(v) for v in eligible}) > 1
+        return len({fact_fingerprint(v) for v in eligible}) > 1
 
     @staticmethod
     def _semantic(entry: dict | None) -> Any:
@@ -218,6 +237,11 @@ class MemoryStore:
                 ignored += 1
                 continue
             variant = {**record, "source": source, "observed_at": package["observed_at"]}
+            # Old schema must remain replayable, but must not erase richer handoff fields.
+            if old and "details" in old and "details" not in variant:
+                if fact_fingerprint(old) != fact_fingerprint(variant):
+                    raise SyncError("Rich record update requires refreshed handoff details")
+                variant["details"] = old["details"]
             if old and old["observed_at"] == variant["observed_at"] and fingerprint(old) != fingerprint(variant):
                 raise SyncError("Conflicting same-time source update")
             if old and fingerprint(old) == fingerprint(variant):
@@ -257,6 +281,8 @@ class MemoryStore:
         if before.get("forgotten"):
             raise SyncError("Forgotten record cannot be reintroduced implicitly")
         variant = {**record, "source": OWNER, "observed_at": utc_now(), "confidence": "confirmed"}
+        if action == "correct" and "details" in before["selected"] and "details" not in variant:
+            raise SyncError("Correction of a rich record requires refreshed handoff details")
         entry["variants"][OWNER] = variant
         entry["selected"] = variant
         entry["conflict"] = False
@@ -325,12 +351,14 @@ class MemoryStore:
                 continue
             if category is not None and record["category"] != category:
                 continue
-            if query.casefold() not in (rid + " " + record["text"]).casefold():
+            matching = {s: v for s, v in entry["variants"].items() if fact_fingerprint(v) == fact_fingerprint(record)}
+            support = {s: v["details"] for s, v in matching.items() if s != record["source"] and "details" in v}
+            if query.casefold() not in (rid + " " + record["text"] + " " + str(record.get("details", "")) + " " + str(support)).casefold():
                 continue
             sources = sorted(entry["variants"])
-            evidence = sorted({e for v in entry["variants"].values() if fingerprint(v) == fingerprint(record) for e in v["evidence"]})
+            evidence = sorted({e for v in matching.values() for e in v["evidence"]})
             results.append({**record, "sources": sources, "evidence": evidence,
-                            "conflict": bool(entry["conflict"])})
+                            "supporting_details": support, "conflict": bool(entry["conflict"])})
         return results
 
     @staticmethod
@@ -343,6 +371,10 @@ class MemoryStore:
                           f"- Conflict: {'yes; verify with user' if record['conflict'] else 'no'}",
                           f"- Project: {record['project'] or '-'}", "",
                           record["text"], ""])
+            if record.get("details"):
+                lines.extend(render_details(record["details"], "Handoff details · " + record["source"]))
+            for source, details in record.get("supporting_details", {}).items():
+                lines.extend(render_details(details, "Supporting details · " + source))
             if record["evidence"]:
                 lines.extend(["Evidence:", *[f"- {e}" for e in record["evidence"]], ""])
         if not records:
@@ -371,4 +403,7 @@ class MemoryStore:
         return {"records": len(self.search()), "forgotten": sum(e.get("forgotten", False) for e in self.state["records"].values()),
                 "conflicts": sum(bool(e.get("conflict")) for e in self.state["records"].values()),
                 "sources": {s: self.state["sources"].get(s, {"status": "not_synced"}) for s in SOURCES},
+                "rich_records": sum(bool(r.get("details")) for r in self.search()),
+                "rich_handoffs": sum(bool(r.get("details")) for r in self.search() if r["category"] in HANDOFF_CATEGORIES),
+                "legacy_handoffs": [r["id"] for r in self.search() if r["category"] in HANDOFF_CATEGORIES and not r.get("details")],
                 "history_count": len(self.state["history"]), "history_ids": self.state["history"]}
