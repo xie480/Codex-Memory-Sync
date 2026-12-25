@@ -23,6 +23,10 @@ python -B -m memory_sync export --project anima --format markdown --output "D:\A
 
 [增量包协议](references/package.md) 定义云端生成的 JSON 数据。由 Dot 每天约北京时间 20:00 执行调度，离线仅暂存私有 Library 的脱敏增量，连接后补同步。CLI 不登录第三方服务，也不能自行读取 ChatGPT、Dot 原生记忆。不能保证所有来源覆盖完整；查看 status 判断实际水位。用户内容不进入 Git 代码仓库。
 
+## 精细云端记忆与交接
+
+新 ChatGPT / Dot 增量使用 schema 2；项目和任务必须记录目标、进度、决策、下一步、阻塞以及 PRD、技术文档、工作流、代码仓库、最终产物等资料的定位、版本和验证状态。旧 schema 1 支持重放；精细内容不会被旧摘要静默覆盖。搜索与导出包含详情，status 可显示精细记录与仍待补充的旧项目。
+
 ## 版本、修订、恢复
 
 `search/show/load/export` 都支持按 project、category、query 筛选；`correct --record PATH.json` 记录用户确认的修订。`forget RECORD_ID --confirm` 仅排除后续使用，不物理删除历史。恢复先用 `restore HISTORY_ID RECORD_ID --side before` 预览，经确认添加 `--confirm`。只有在 JSON 文件实际存在且校验正确后才应用；原生 Codex 目录始终只读。不同来源冲突时保留版本，显式用户修订优先。
