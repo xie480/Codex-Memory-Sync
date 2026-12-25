@@ -90,6 +90,8 @@ def write_export(path: Path, data: bytes) -> None:
         raise SyncError("Export filename must end in .json or .md")
     if not path.parent.is_dir():
         raise SyncError("Export parent directory does not exist")
+    if path.resolve().is_relative_to(Path(__file__).resolve().parents[1]):
+        raise SyncError("Private memory exports cannot be written into the source repository")
     with path.open("xb") as handle:
         handle.write(data)
 

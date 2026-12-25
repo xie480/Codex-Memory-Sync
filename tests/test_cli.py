@@ -8,9 +8,15 @@ import unittest
 from pathlib import Path
 
 from test_records import package
+from memory_sync.__main__ import write_export
+from memory_sync.storage import SyncError
 
 class CLITests(unittest.TestCase):
     """Verify exit codes and actual output through the published entry point."""
+
+    def test_private_export_cannot_enter_repo(self):
+        with self.assertRaises(SyncError):
+            write_export(Path(__file__).resolve().parents[1] / "private-test.json", b"{}")
 
     def test_cli_sync_and_export(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get("MEMORY_SYNC_TEST_TMP")) as tmp:
