@@ -274,3 +274,7 @@ python -B -m unittest discover -s tests -v
 - [ChatGPT Learn：Memories](https://learn.chatgpt.com/docs/customization/memories)
 - [ChatGPT Learn：Dots Tasks and memory](https://learn.chatgpt.com/docs/dots/tasks-and-memory)
 - [ChatGPT Memory 官方说明](https://help.openai.com/en/articles/8590148-memory-in-chatgpt)
+
+## License
+
+The original project code and original documentation are licensed under the [MIT License](LICENSE). Third-party materials and trademarks are not relicensed; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
