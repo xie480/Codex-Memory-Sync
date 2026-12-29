@@ -1,5 +1,7 @@
 # Codex-Memory-Sync
 
+**简体中文** | [English](README.en.md)
+
 **把 Codex、ChatGPT、Dots 的长期记忆持久化到自己的电脑。**
 
 一套面向个人 AI 助手的记忆同步 Skill 与 CLI。原始 Codex 记忆在本机做字节级增量备份，ChatGPT 与 Dots 的可访问记忆则整理为可查询、可交接、可恢复的结构化档案。
