@@ -1,17 +1,19 @@
-# Codex-Memory-Sync
+<h1 align="center">Codex-Memory-Sync</h1>
 
-**简体中文** | [English](README.en.md)
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 
-**把 Codex、ChatGPT、Dots 的长期记忆持久化到自己的电脑。**
+<p align="center"><strong>把 Codex、ChatGPT、Dots 的长期记忆持久化到自己的电脑。</strong></p>
 
 一套面向个人 AI 助手的记忆同步 Skill 与 CLI。原始 Codex 记忆在本机做字节级增量备份，ChatGPT 与 Dots 的可访问记忆则整理为可查询、可交接、可恢复的结构化档案。
 
-![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
-![Storage](https://img.shields.io/badge/Storage-Local--first-16A34A)
-![Scheduler](https://img.shields.io/badge/Scheduler-ChatGPT%20Dots-111827)
-![Dependencies](https://img.shields.io/badge/Dependencies-Standard%20library-64748B)
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/Storage-Local--first-16A34A" alt="Storage">
+  <img src="https://img.shields.io/badge/Scheduler-ChatGPT%20Dots-111827" alt="Scheduler">
+  <img src="https://img.shields.io/badge/Dependencies-Standard%20library-64748B" alt="Dependencies">
+</p>
 
-[推荐部署](#推荐部署dots-云端调度--本机持久化) · [Dots 提示词](#可直接复制给-dots-的提示词) · [命令参考](#命令参考) · [数据结构](#记忆库结构) · [安全与边界](#安全与边界)
+<p align="center"><a href="#推荐部署dots-云端调度--本机持久化">推荐部署</a> · <a href="#可直接复制给-dots-的提示词">Dots 提示词</a> · <a href="#命令参考">命令参考</a> · <a href="#记忆库结构">数据结构</a> · <a href="#安全与边界">安全与边界</a></p>
 
 > [!IMPORTANT]
 > 推荐使用 **Dots 云端定时任务 + Windows 本机执行**。电脑关机时仍可处理云端可访问记忆，待连接后补同步；Codex 原始记忆文件和最终记忆库始终在本机。

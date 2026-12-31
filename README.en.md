@@ -1,17 +1,19 @@
-# Codex-Memory-Sync
+<h1 align="center">Codex-Memory-Sync</h1>
 
-[简体中文](README.md) | **English**
+<p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
-**Persist long-term Codex, ChatGPT, and Dots memories on your own computer.**
+<p align="center"><strong>Persist long-term Codex, ChatGPT, and Dots memories on your own computer.</strong></p>
 
 A memory synchronization Skill and CLI for personal AI assistants. Original Codex memory files are backed up incrementally, byte for byte, on your computer. Accessible ChatGPT and Dots memories are organized into searchable, transferable, and recoverable structured records.
 
-![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
-![Storage](https://img.shields.io/badge/Storage-Local--first-16A34A)
-![Scheduler](https://img.shields.io/badge/Scheduler-ChatGPT%20Dots-111827)
-![Dependencies](https://img.shields.io/badge/Dependencies-Standard%20library-64748B)
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/Storage-Local--first-16A34A" alt="Storage">
+  <img src="https://img.shields.io/badge/Scheduler-ChatGPT%20Dots-111827" alt="Scheduler">
+  <img src="https://img.shields.io/badge/Dependencies-Standard%20library-64748B" alt="Dependencies">
+</p>
 
-[Recommended deployment](#recommended-deployment-dots-cloud-scheduling--local-persistence) · [Dots prompt](#copy-ready-prompt-for-dots) · [Command reference](#command-reference) · [Data structure](#memory-store-structure) · [Safety and limitations](#safety-and-limitations)
+<p align="center"><a href="#recommended-deployment-dots-cloud-scheduling--local-persistence">Recommended deployment</a> · <a href="#copy-ready-prompt-for-dots">Dots prompt</a> · <a href="#command-reference">Command reference</a> · <a href="#memory-store-structure">Data structure</a> · <a href="#safety-and-limitations">Safety and limitations</a></p>
 
 > [!IMPORTANT]
 > The recommended setup is **Dots cloud scheduled tasks + local Windows execution**. Cloud-accessible memories can still be processed while the computer is off, then synchronized when it reconnects. Original Codex memory files and the final memory store always remain on your computer.
